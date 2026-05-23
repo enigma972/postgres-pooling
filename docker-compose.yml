@@ -1,0 +1,36 @@
+version: '3.8'
+
+networks:
+  db-network:
+    driver: bridge
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: postgres_db
+    environment:
+      POSTGRES_MULTIPLE_DATABASES: "auth_db,orders_db" # Si tu utilises un script d'init custom
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - db-network
+    # Pas de ports exposés à l'extérieur, sécurité maximale.
+    restart: unless-stopped
+
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: pgbouncer_pooler
+    ports:
+      - "6432:6432" # Optionnel : à retirer si tes backends sont sur le même réseau docker
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt:ro
+    depends_on:
+      - postgres
+    networks:
+      - db-network
+    restart: unless-stopped
+
+volumes:
+  pgdata:
